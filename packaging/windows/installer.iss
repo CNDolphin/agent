@@ -1,4 +1,4 @@
-﻿﻿; 心理健康助手 Windows 安装脚本(Inno Setup 6)。
+﻿; 心理健康助手 Windows 安装脚本(Inno Setup 6)。
 ; 由 packaging/windows/build.ps1 调用:ISCC.exe /DAppVersion=<版本> installer.iss
 ; 依赖:..\..\dist\mhagent-desktop\(PyInstaller one-folder 产物)
 ;       ..\..\build\windows\config.yaml(build.ps1 生成的运行配置)
