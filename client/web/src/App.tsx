@@ -5,7 +5,6 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 
 import { api } from './api'
 import { AppShell } from './components/AppShell'
-import { AssessmentPage } from './pages/AssessmentPage'
 import { ChatPage } from './pages/ChatPage'
 import { ConsentPage } from './pages/ConsentPage'
 import { ContactPage } from './pages/ContactPage'
@@ -14,7 +13,6 @@ import { LegacyMigratePage } from './pages/LegacyMigratePage'
 import { LoginPage } from './pages/LoginPage'
 import { InterpretationReportPage } from './pages/InterpretationReportPage'
 import { OnboardingPage } from './pages/OnboardingPage'
-import { PracticesPage } from './pages/PracticesPage'
 import { ProfileDetailPage } from './pages/ProfileDetailPage'
 import { ProfilesPage } from './pages/ProfilesPage'
 import { ReportsPage } from './pages/ReportsPage'
@@ -125,18 +123,10 @@ export default function App() {
         />
         <Route path="/sessions" element={<Navigate to="/" replace />} />
         <Route
-          path="/assessment"
+          path="/interpretation-report"
           element={
-            <Protected>
-              <AssessmentPage />
-            </Protected>
-          }
-        />
-        <Route
-          path="/practices"
-          element={
-            <Protected>
-              <PracticesPage />
+            <Protected desktopOnly>
+              <InterpretationReportPage />
             </Protected>
           }
         />

@@ -10,29 +10,15 @@ import { useStatus } from '../status'
 
 const { Header, Sider, Content } = Layout
 
-const CURRENT_ITEMS: NonNullable<MenuProps['items']> = [
-  { key: '/', label: '对话支持' },
-  { key: '/onboarding', label: '基础测评' },
-  { key: '/assessment', label: '量表评估' },
-  { key: '/practices', label: '放松练习' },
-]
-
 const MANAGE_ITEMS: NonNullable<MenuProps['items']> = [
   { key: '/credits', label: '积分与套餐' },
   { key: '/profiles', label: '用户管理' },
 ]
 
 function selectedKey(pathname: string): string {
+  if (pathname === '/interpretation-report') return pathname
   if (pathname.startsWith('/profiles')) return '/profiles'
-  const keys = [
-    '/',
-    '/onboarding',
-    '/assessment',
-    '/practices',
-    '/reports',
-    '/credits',
-    '/settings',
-  ]
+  const keys = ['/', '/interpretation-report', '/reports', '/credits', '/settings']
   return keys.find((key) => key === pathname) ?? '/'
 }
 
@@ -86,20 +72,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [showReports, notificationApi])
 
-  const currentItems: NonNullable<MenuProps['items']> = showReports
-    ? [
-        ...CURRENT_ITEMS,
-        {
-          key: '/reports',
-          label: (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              我的报告
-              {unread > 0 && <Badge count={unread} size="small" />}
-            </span>
-          ),
-        },
-      ]
-    : CURRENT_ITEMS
+  const currentItems: NonNullable<MenuProps['items']> = [
+    { key: '/', label: '对话支持' },
+    ...(isDesktop ? [{ key: '/interpretation-report', label: '查看解读报告' }] : []),
+    ...(showReports
+      ? [
+          {
+            key: '/reports',
+            label: (
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                我的报告
+                {unread > 0 && <Badge count={unread} size="small" />}
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ]
 
   const items: MenuProps['items'] = [
     {

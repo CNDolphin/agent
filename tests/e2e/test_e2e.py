@@ -55,14 +55,9 @@ def test_end_to_end(tmp_path):
         week_start = today - timedelta(days=today.weekday())
         assert loop.journal.weekly_review(week_start)["count"] == 1
 
-        # 3. 评估(GAD-7,答案全部为 1 => 7 分,轻度)
-        loop.handle("我想做个焦虑测试")
-        loop.handle("开始")
-        for _ in range(6):
-            loop.handle("1")
-        result_text = loop.handle("1")
-        assert "总分 7/21" in result_text
-        assert "轻度" in result_text
+        # 3. 量表入口已移除,按普通对话处理
+        reply = loop.handle("我想做个焦虑测试")
+        assert "第 1/" not in reply
         assert loop.state == State.NORMAL
 
         # 4. 高风险:不调用网关

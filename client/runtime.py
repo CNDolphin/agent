@@ -632,14 +632,6 @@ class Runtime:
                 "session_id": target,
             }
 
-    def evaluate(self, scale, answers) -> dict:
-        with self._lock:
-            self._require()
-            outcome = self.loop.evaluate_assessment(scale, answers)
-            data = asdict(outcome)
-            data["state"] = self.loop.snapshot()["state"]
-            return data
-
     # ---- 积分与订单 ----
     def balance(self) -> dict:
         with self._lock:

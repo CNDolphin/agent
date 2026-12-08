@@ -188,7 +188,7 @@ export function downloadReport(id: number, version?: number, fallbackName?: stri
   )
 }
 
-export type ContentKind = 'skills' | 'quiz' | 'rules' | 'scales' | 'app'
+export type ContentKind = 'skills' | 'quiz' | 'rules' | 'app'
 
 export interface ContentItem {
   id: number

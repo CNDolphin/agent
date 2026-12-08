@@ -33,7 +33,6 @@ const KIND_LABELS: Record<string, string> = {
   skills: '技能包',
   quiz: '题库',
   rules: '风险规则',
-  scales: '量表',
   app: '客户端程序',
 }
 
@@ -277,7 +276,7 @@ export function SettingsPage() {
           )}
 
           <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-            技能包更新后立即生效;题库、风险规则与量表更新后需重启应用。客户端程序包只会下载到本机,不会自动替换正在运行的程序。
+            技能包更新后立即生效;题库与风险规则更新后需重启应用。客户端程序包只会下载到本机,不会自动替换正在运行的程序。
           </Typography.Paragraph>
         </Card>
       )}

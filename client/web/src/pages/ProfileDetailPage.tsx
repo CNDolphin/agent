@@ -219,7 +219,7 @@ export function ProfileDetailPage() {
           )}
         </Space>
         <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-          子账号的会话、量表结果与同意书都保存在独立目录中;删除子账号会同时删除这些数据。
+          子账号的会话、解读报告与同意书都保存在独立目录中;删除子账号会同时删除这些数据。
         </Typography.Paragraph>
       </Card>
     </div>

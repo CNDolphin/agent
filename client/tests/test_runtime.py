@@ -233,20 +233,6 @@ def test_account_request_refreshes_token_once(tmp_path):
     assert runtime.session.load().access_token == "new-token"
 
 
-def test_high_risk_assessment_notifies_contact(tmp_path):
-    notifier = FakeNotifier()
-    runtime = make_runtime(tmp_path, notifier=notifier)
-    runtime.set_contact("sms", "13900001111", authorized=True)
-
-    outcome = runtime.evaluate("phq9", [0, 0, 0, 0, 0, 0, 0, 0, 3])
-
-    assert outcome["high_risk"] is True
-    assert outcome["notified"] is True
-    assert outcome["state"] == "CRISIS"
-    assert notifier.calls == 1
-    assert len(runtime.store.list_records("assessment")) == 1
-
-
 def test_notifier_sends_authorization_header(tmp_path):
     store = LocalStore(tmp_path / "notify", "pw")
     consent = ConsentStore(store)

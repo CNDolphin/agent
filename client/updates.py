@@ -1,7 +1,7 @@
 """在线更新:检查版本、下载内容包、校验并应用到本地内容目录。
 
 服务端只负责分发,客户端不会自动替换正在运行的代码:
-- 内容包(skills/quiz/rules/scales)由用户确认后下载并落盘;
+- 内容包(skills/quiz/rules)由用户确认后下载并落盘;
 - 客户端程序包(app)只下载到 ``updates/app/<version>`` 并提示用户手动安装。
 """
 
@@ -27,7 +27,7 @@ MAX_FILES = 500
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
 AVAILABLE_KEY = "updates.available"
 
-CONTENT_KINDS = ("skills", "quiz", "rules", "scales")
+CONTENT_KINDS = ("skills", "quiz", "rules")
 
 
 class UpdateError(RuntimeError):

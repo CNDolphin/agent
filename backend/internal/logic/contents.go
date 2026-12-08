@@ -41,12 +41,11 @@ const (
 	KindSkills = "skills"
 	KindQuiz   = "quiz"
 	KindRules  = "rules"
-	KindScales = "scales"
 	KindApp    = "app"
 )
 
 var contentKinds = map[string]bool{
-	KindSkills: true, KindQuiz: true, KindRules: true, KindScales: true, KindApp: true,
+	KindSkills: true, KindQuiz: true, KindRules: true, KindApp: true,
 }
 
 var contentPlatforms = map[string]bool{"all": true, "macos": true, "windows": true}
@@ -129,7 +128,7 @@ func (l *ContentLogic) PublishContent(ctx context.Context, in ContentUploadInput
 	}
 	kind := strings.TrimSpace(in.Kind)
 	if !contentKinds[kind] {
-		return ContentItem{}, apierr.BadRequest("kind 非法,可选 skills/quiz/rules/scales/app")
+		return ContentItem{}, apierr.BadRequest("kind 非法,可选 skills/quiz/rules/app")
 	}
 	platform := strings.TrimSpace(in.Platform)
 	if kind == KindApp {

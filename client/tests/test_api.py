@@ -282,34 +282,10 @@ def test_chat_uses_given_session(tmp_path):
     manager.close()
 
 
-def test_balance_and_scales(tmp_path):
+def test_balance(tmp_path):
     client, manager = build(tmp_path)
     credits = client.get("/api/credits", headers=TOKEN_HEADER).json()
     assert credits["balance"] == 120
-
-    scales = client.get("/api/scales", headers=TOKEN_HEADER).json()["items"]
-    assert [item["id"] for item in scales] == ["phq9", "gad7", "pss10"]
-    assert next(item for item in scales if item["id"] == "pss10")["available"] is False
-
-    detail = client.get("/api/scales/phq9", headers=TOKEN_HEADER).json()
-    assert len(detail["items"]) == 9
-
-    response = client.post(
-        "/api/scales/phq9/submit",
-        headers=TOKEN_HEADER,
-        json={"answers": [0, 0, 0, 0, 0, 0, 0, 0, 3]},
-    )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["high_risk"] is True
-    assert body["state"] == "CRISIS"
-
-    response = client.post(
-        "/api/scales/pss10/submit",
-        headers=TOKEN_HEADER,
-        json={"answers": [0] * 10},
-    )
-    assert response.status_code == 400
     manager.close()
 
 
@@ -392,20 +368,6 @@ def test_orders_and_mock_pay(tmp_path):
 
     orders = client.get("/api/orders", headers=TOKEN_HEADER).json()["items"]
     assert orders[0]["id"] == 7
-    manager.close()
-
-
-def test_practices_endpoints(tmp_path):
-    client, manager = build(tmp_path)
-    items = client.get("/api/practices", headers=TOKEN_HEADER).json()["items"]
-    assert "breathing_478" in [item["id"] for item in items]
-
-    detail = client.get("/api/practices/breathing_478", headers=TOKEN_HEADER).json()
-    assert detail["name"] == "4-7-8 呼吸"
-    assert len(detail["steps"]) == 3
-
-    response = client.get("/api/practices/not-exist", headers=TOKEN_HEADER)
-    assert response.status_code == 404
     manager.close()
 
 

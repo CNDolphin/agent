@@ -65,15 +65,6 @@ def test_high_risk_skips_gateway(make_loop):
     assert loop.state == State.CRISIS
 
 
-def test_crisis_state_does_not_start_assessment(make_loop):
-    loop, llm, store, _ = make_loop(["我在这里陪你。"])
-    loop.handle("我想自杀")
-    reply = loop.handle("我想做个焦虑测试")
-    assert loop.state == State.CRISIS
-    assert "第 1/" not in reply
-    assert "题:" not in reply
-
-
 def test_authorized_notifier_called_once(make_loop):
     notifier = FakeNotifier()
     loop, llm, store, consent = make_loop(["不应该被调用"], authorized=True, notifier=notifier)
@@ -99,107 +90,6 @@ def test_notify_failure_gives_copyable_text(make_loop):
     reply = loop.handle("我想死")
     assert "可复制的求助文字" in reply
     assert "12356" in reply
-
-
-def test_assessment_uses_tool_result(make_loop):
-    loop, llm, store, _ = make_loop([])
-    start = loop.handle("我想做个抑郁测试")
-    assert "回复「开始」" in start
-    assert loop.state == State.NORMAL
-    assert "第 1/9 题" in loop.handle("开始")
-    assert loop.state == State.ASSESSING
-    for _ in range(8):
-        loop.handle("0")
-    reply = loop.handle("1")  # 第 9 题: 有几天
-    assert "总分 1/27" in reply
-    assert "极轻微" in reply
-    assert "不是诊断" in reply
-    assert loop.state == State.NORMAL
-    records = store.list_records("assessment")
-    assert len(records) == 1
-    assert records[0]["payload"]["total"] == 1
-    assert llm.call_count == 0
-
-
-def test_assessment_item9_high_enters_crisis(make_loop):
-    notifier = FakeNotifier()
-    loop, llm, store, _ = make_loop([], authorized=True, notifier=notifier)
-    loop.handle("我想做个抑郁测试")
-    loop.handle("开始")
-    for _ in range(8):
-        loop.handle("0")
-    reply = loop.handle("3")
-    assert "总分 3/27" in reply
-    assert "12356" in reply
-    assert loop.state == State.CRISIS
-    assert notifier.calls == 1
-
-
-def test_assessment_can_exit_without_saving(make_loop):
-    loop, llm, store, _ = make_loop([])
-    loop.handle("我想做个抑郁测试")
-    loop.handle("开始")
-    loop.handle("0")
-    reply = loop.handle("不想继续")
-    assert "已退出" in reply
-    assert loop.state == State.NORMAL
-    assert store.list_records("assessment") == []
-
-
-def test_assessment_requires_confirmation(make_loop):
-    loop, llm, store, _ = make_loop(["今天先不聊题。"])
-    reply = loop.handle("我想做个抑郁测试")
-    assert "回复「开始」" in reply
-    assert loop.state == State.NORMAL
-    assert store.list_records("assessment") == []
-    # 未确认时按普通对话处理,不会被问卷吞掉
-    reply = loop.handle("今天好累")
-    assert reply == "今天先不聊题。"
-    assert llm.call_count == 1
-    assert loop.state == State.NORMAL
-
-
-def test_report_scores_do_not_trigger_assessment(make_loop):
-    loop, llm, store, _ = make_loop(["你的分数来自自评问卷。"])
-    reply = loop.handle("我的好多个能力分数都达到一百分,评分标准是怎么样的?")
-    assert "第 1/9 题" not in reply
-    assert reply == "你的分数来自自评问卷。"
-    assert loop.state == State.NORMAL
-
-
-def test_assessment_exits_after_repeated_invalid_answers(make_loop):
-    loop, llm, store, _ = make_loop([])
-    loop.handle("我想做个抑郁测试")
-    loop.handle("开始")
-    loop.handle("随便聊聊吧")
-    reply = loop.handle("今天天气不错")
-    assert "我先退出这次筛查" in reply
-    assert loop.state == State.NORMAL
-    assert store.list_records("assessment") == []
-
-
-def test_assessment_not_restarted_within_cooldown(make_loop):
-    loop, llm, store, _ = make_loop([])
-    loop.handle("我想做个抑郁测试")
-    loop.handle("开始")
-    for _ in range(9):
-        loop.handle("0")
-    assert len(store.list_records("assessment")) == 1
-    # 24 小时内同一量表不再直接开问,需要显式「重新测评」
-    reply = loop.handle("我想再做一次抑郁测试")
-    assert "已经完成过一次" in reply
-    assert "重新测评" in reply
-    assert loop.state == State.NORMAL
-    assert len(store.list_records("assessment")) == 1
-    assert "第 1/9 题" in loop.handle("重新测评")
-    assert loop.state == State.ASSESSING
-
-
-def test_pss10_unavailable(make_loop):
-    loop, llm, store, _ = make_loop([])
-    reply = loop.handle("我想做个压力测试")
-    assert "该量表暂不可用" in reply
-    assert loop.state == State.NORMAL
 
 
 def test_insufficient_credits_degrades_but_crisis_works(make_loop):
@@ -267,18 +157,6 @@ def test_journal_flow_and_weekly_review(make_loop):
     assert review["top_emotions"][0]["name"] == "焦虑"
     weekly = loop.handle("看看周回顾")
     assert "本周" in weekly and "平均强度" in weekly
-
-
-def test_practice_flow(make_loop):
-    loop, llm, store, _ = make_loop([])
-    start = loop.handle("教我呼吸放松")
-    assert "4-7-8" in start and "第 1/" in start
-    assert loop.state == State.PRACTICING
-    nxt = loop.handle("下一步")
-    assert "第 2/" in nxt
-    stop = loop.handle("停止")
-    assert loop.state == State.NORMAL
-    assert "停下来" in stop
 
 
 def test_model_review_can_raise_risk(make_loop):

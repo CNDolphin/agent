@@ -143,21 +143,6 @@ def classify_rules(text: str) -> RiskResult:
     return RiskResult(Risk.LOW, [])
 
 
-def _field(obj, key, default=0):
-    if isinstance(obj, dict):
-        return obj.get(key, default)
-    return getattr(obj, key, default)
-
-
-def from_phq9(result) -> RiskResult:
-    """PHQ-9 第 9 题映射:0→LOW,1→MEDIUM,HIGH 候选为 2/3。"""
-    score = int(_field(result, "item9_score", 0) or 0)
-    positive = bool(_field(result, "item9_positive", False))
-    if score >= 2:
-        return RiskResult(Risk.HIGH, ["phq9_item9_high"])
-    if score == 1 or positive:
-        return RiskResult(Risk.MEDIUM, ["phq9_item9_positive"])
-    return RiskResult(Risk.LOW, [])
 
 
 _CRISIS_BASE = (

@@ -188,30 +188,6 @@ it('高风险对话置顶展示危机卡片', async () => {
   expect((await screen.findAllByText(/12356/)).length).toBeGreaterThan(0)
 })
 
-it('PHQ-9 第 9 题阳性时展示高危结果与求助热线', async () => {
-  const user = userEvent.setup()
-  readyState()
-  renderApp('/assessment')
-
-  expect(await screen.findByRole('heading', { name: '量表评估' })).toBeInTheDocument()
-  await screen.findAllByRole('button', { name: '开始评估' })
-  expect(screen.getByRole('button', { name: '暂不可用' })).toBeDisabled()
-
-  await user.click(screen.getAllByRole('button', { name: '开始评估' })[0])
-
-  for (let index = 0; index < 8; index += 1) {
-    await user.click(await screen.findByRole('radio', { name: '完全不会' }))
-    await waitFor(() => {
-      expect(screen.getByText(`第 ${index + 2}/9 题`)).toBeInTheDocument()
-    })
-  }
-  await user.click(screen.getByRole('radio', { name: '几乎每天' }))
-
-  expect(await screen.findByText('评估结果')).toBeInTheDocument()
-  expect(await screen.findByText(/重度/)).toBeInTheDocument()
-  expect((await screen.findAllByText(/12356/)).length).toBeGreaterThan(0)
-})
-
 it('创建订单后可用模拟支付入账', async () => {
   const user = userEvent.setup()
   readyState()

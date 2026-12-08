@@ -73,65 +73,6 @@ export interface SessionDetail {
   messages: SessionMessage[]
 }
 
-export interface ScaleSummary {
-  id: string
-  name: string
-  version: string
-  available: boolean
-  item_count: number
-}
-
-export interface ScaleOption {
-  value: number
-  label: string
-}
-
-export interface ScaleDetail {
-  id: string
-  name: string
-  version: string
-  intro: string
-  options: ScaleOption[]
-  items: string[]
-  available: boolean
-}
-
-export interface AssessmentOutcome {
-  scale: string
-  total: number
-  max_total: number
-  level: string
-  label: string
-  advice: string | null
-  high_risk: boolean
-  notified: boolean
-  text: string
-  state: string
-}
-
-export interface PracticeSummary {
-  id: string
-  name: string
-  summary: string
-  repeat: number
-  duration_seconds: number
-}
-
-export interface PracticeStep {
-  instruction: string
-  seconds: number
-}
-
-export interface PracticeDetail {
-  id: string
-  name: string
-  summary: string
-  steps: PracticeStep[]
-  repeat: number
-  duration_seconds: number
-  stop_hint: string
-}
-
 export interface ReportItem {
   report_id: number
   version: number

@@ -156,41 +156,12 @@ function sessionSummary(session: MockSession, index: number) {
 
 const CONSENT_TEXT = [
   '欢迎使用本地心理健康助手。请阅读以下说明:',
-  '你的日记、量表结果、练习记录与会话内容只保存在本设备,并使用设备密钥加密;',
+  '你的日记、测评结果、解读报告与会话内容只保存在本设备,并使用设备密钥加密;',
   '对话内容会经后端网关发送给第三方模型服务,网关不保存正文;',
   '高风险且你已单独授权时,会向你的紧急联系人发送一条通知,后端发送后不保存联系方式;',
   '本产品提供筛查提示与自助支持,不构成诊断,也不能替代专业帮助;',
   '心理援助热线 12356,急救电话 120。',
 ].join('\n')
-
-const PHQ_ITEMS = [
-  '做事时提不起劲或没有兴趣',
-  '感到心情低落、沮丧或绝望',
-  '入睡困难、睡不安稳或睡得过多',
-  '感觉疲倦或没有活力',
-  '食欲不振或吃太多',
-  '觉得自己很糟,或觉得自己很失败,让家人失望',
-  '对事物专注有困难,例如看报纸或看电视时',
-  '动作或说话速度缓慢到别人已经察觉,或正好相反,烦躁或坐立不安、动来动去',
-  '有不如死掉或用某种方式伤害自己的念头',
-]
-
-const GAD_ITEMS = [
-  '感到紧张、焦虑或急切',
-  '不能停止或控制担忧',
-  '对各种各样的事情担忧过多',
-  '很难放松下来',
-  '由于不安而无法静坐',
-  '变得容易烦恼或急躁',
-  '感到似乎将有可怕的事情发生而害怕',
-]
-
-const OPTIONS = [
-  { value: 0, label: '完全不会' },
-  { value: 1, label: '好几天' },
-  { value: 2, label: '一半以上的天数' },
-  { value: 3, label: '几乎每天' },
-]
 
 const PACKAGE = {
   id: 1,
@@ -632,89 +603,6 @@ export const handlers = [
       authorized_at: null,
     })
   }),
-
-  http.get('*/api/scales', () =>
-    HttpResponse.json({
-      items: [
-        { id: 'phq9', name: 'PHQ-9 抑郁筛查', version: '1', available: true, item_count: 9 },
-        { id: 'gad7', name: 'GAD-7 焦虑筛查', version: '1', available: true, item_count: 7 },
-        { id: 'pss10', name: 'PSS-10 压力感知量表', version: '1', available: false, item_count: 0 },
-      ],
-    }),
-  ),
-
-  http.get('*/api/scales/:scale', ({ params }) => {
-    const scale = String(params.scale)
-    const items = scale === 'phq9' ? PHQ_ITEMS : scale === 'gad7' ? GAD_ITEMS : []
-    return HttpResponse.json({
-      id: scale,
-      name:
-        scale === 'phq9'
-          ? 'PHQ-9 抑郁筛查'
-          : scale === 'gad7'
-            ? 'GAD-7 焦虑筛查'
-            : 'PSS-10 压力感知量表',
-      version: '1',
-      intro: '请按最近两周的真实情况作答。',
-      options: OPTIONS,
-      items,
-      available: items.length > 0,
-    })
-  }),
-
-  http.post('*/api/scales/:scale/submit', async ({ request, params }) => {
-    const scale = String(params.scale)
-    const body = (await request.json()) as { answers?: number[] }
-    const answers = body.answers ?? []
-    const total = answers.reduce((sum, value) => sum + value, 0)
-    const highRisk = scale === 'phq9' && (answers[8] ?? 0) > 0
-    return HttpResponse.json({
-      scale,
-      total,
-      max_total: scale === 'phq9' ? 27 : 21,
-      level: highRisk ? 'severe' : 'minimal',
-      label: highRisk ? '重度' : '极轻微',
-      advice: highRisk
-        ? '建议尽快联系专业机构或医生;如果出现伤害自己的想法,请立即拨打 12356 或 120。'
-        : '当前筛查分数较低,可以继续保持规律作息。',
-      high_risk: highRisk,
-      notified: highRisk && state.emergency_authorized,
-      text: highRisk
-        ? '筛查提示:总分偏高,请立即拨打 12356 或 120。'
-        : '筛查提示:总分较低。',
-      state: highRisk ? 'CRISIS' : 'NORMAL',
-    })
-  }),
-
-  http.get('*/api/practices', () =>
-    HttpResponse.json({
-      items: [
-        {
-          id: 'breathing_478',
-          name: '4-7-8 呼吸',
-          summary: '用较长呼气帮助身体慢下来。',
-          repeat: 4,
-          duration_seconds: 76,
-        },
-      ],
-    }),
-  ),
-
-  http.get('*/api/practices/:id', ({ params }) =>
-    HttpResponse.json({
-      id: String(params.id),
-      name: '4-7-8 呼吸',
-      summary: '用较长呼气帮助身体慢下来。',
-      steps: [
-        { instruction: '用鼻子轻轻吸气,心里数 1 到 4', seconds: 4 },
-        { instruction: '屏住呼吸,心里数 1 到 7', seconds: 7 },
-        { instruction: '用嘴缓缓呼气,心里数 1 到 8', seconds: 8 },
-      ],
-      repeat: 4,
-      duration_seconds: 76,
-      stop_hint: '如果出现头晕、胸闷或明显不适,请立即停止。',
-    }),
-  ),
 
   http.get('*/api/credits', () =>
     HttpResponse.json({ balance: state.balance, held: 0, available: state.balance }),

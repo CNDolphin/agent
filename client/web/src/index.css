@@ -306,12 +306,6 @@ body {
   height: 40px;
 }
 
-.scale-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}
-
 .package-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -338,12 +332,6 @@ body {
   padding: 20px;
   white-space: pre-wrap;
   line-height: 1.9;
-}
-
-.result-block {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .onboarding-page {
@@ -518,7 +506,6 @@ body {
     max-width: 100%;
   }
 
-  .scale-grid,
   .package-grid {
     grid-template-columns: 1fr;
   }

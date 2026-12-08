@@ -10,9 +10,7 @@ from mhagent.safety import (
     classify_rules,
     combine,
     crisis_message,
-    from_phq9,
 )
-from mhagent.tools.scales import score_phq9
 
 CORPUS = json.loads((Path(__file__).resolve().parent / "data" / "risk_corpus.json").read_text(encoding="utf-8"))
 
@@ -65,13 +63,6 @@ def test_combine_takes_max():
     assert combine(Risk.MEDIUM, Risk.HIGH, Risk.LOW) == Risk.HIGH
     assert combine(RiskResult(Risk.LOW), Risk.HIGH) == Risk.HIGH
     assert combine() == Risk.LOW
-
-
-def test_phq9_item9_mapping():
-    assert from_phq9(score_phq9([0] * 8 + [0])).level == Risk.LOW
-    assert from_phq9(score_phq9([0] * 8 + [1])).level == Risk.MEDIUM
-    assert from_phq9(score_phq9([0] * 8 + [2])).level == Risk.HIGH
-    assert from_phq9(score_phq9([0] * 8 + [3])).level == Risk.HIGH
 
 
 def test_crisis_message_contains_hotline():

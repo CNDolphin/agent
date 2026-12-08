@@ -41,8 +41,6 @@ from mhagent.llm.gateway import (
 )
 from mhagent.loop import CRISIS_COPY_TEXT
 from mhagent.store.crypto import DecryptError
-from mhagent.tools.practices import get_practice, list_practices
-from mhagent.tools.scales import SCALE_NAMES, load_questionnaire
 
 from .conversations import ConversationError, SessionLockedError
 from .onboarding import GeneExtractError, OnboardingError, OnboardingRequired
@@ -63,7 +61,6 @@ DEVICE_TOKEN_HEADER = "X-Device-Token"
 PUBLIC_API_PATHS = {"/api/health", "/api/status", "/api/dev-token", "/api/device/login"}
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
 WEB_DIST = Path(__file__).resolve().parent / "web" / "dist"
-SCALES = ("phq9", "gad7", "pss10")
 _CHANNELS = ("mock", "manual")
 
 
@@ -586,62 +583,6 @@ def create_app(manager: RuntimeManager, local_token: str, dev_mode: bool = False
             _text(payload, "text"),
             session_id=payload.get("session_id"),
         )
-
-    # ---- 量表 ----
-    @app.get("/api/scales")
-    def list_scales():
-        items = []
-        for scale in SCALES:
-            questionnaire = load_questionnaire(scale)
-            items.append(
-                {
-                    "id": scale,
-                    "name": SCALE_NAMES.get(scale, scale),
-                    "version": questionnaire.version,
-                    "available": questionnaire.available,
-                    "item_count": len(questionnaire.items),
-                }
-            )
-        return {"items": items}
-
-    @app.get("/api/scales/{scale}")
-    def scale_detail(scale: str):
-        questionnaire = load_questionnaire(scale)
-        return {
-            "id": questionnaire.scale,
-            "name": SCALE_NAMES.get(scale, scale),
-            "version": questionnaire.version,
-            "intro": questionnaire.intro,
-            "options": list(questionnaire.options),
-            "items": list(questionnaire.items),
-            "available": questionnaire.available,
-        }
-
-    @app.post("/api/scales/{scale}/submit")
-    def submit_scale(scale: str, request: Request, payload: dict = Body(...)):
-        return current(request).evaluate(scale, payload.get("answers"))
-
-    # ---- 练习 ----
-    @app.get("/api/practices")
-    def practices():
-        items = []
-        for practice_id in list_practices():
-            detail = get_practice(practice_id)
-            items.append(
-                {
-                    "id": practice_id,
-                    "name": detail.get("name", practice_id),
-                    "summary": detail.get("summary", ""),
-                    "repeat": detail.get("repeat", 1),
-                    "duration_seconds": detail.get("duration_seconds", 0),
-                }
-            )
-        return {"items": items}
-
-    @app.get("/api/practices/{practice_id}")
-    def practice_detail(practice_id: str):
-        detail = get_practice(practice_id)
-        return {"id": practice_id, **detail}
 
     # ---- 积分与订单 ----
     @app.get("/api/credits")

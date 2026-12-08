@@ -4,7 +4,7 @@ from mhagent.prompts import BASE_PROMPT, build_messages, build_system_prompt
 
 
 def test_role_boundaries():
-    for phrase in ["不是医生", "不诊断", "药物", "不替代专业帮助", "禁止你自行计算", "12356", "120"]:
+    for phrase in ["不是医生", "不诊断", "药物", "不替代专业帮助", "CBT", "12356", "120"]:
         assert phrase in BASE_PROMPT
 
 

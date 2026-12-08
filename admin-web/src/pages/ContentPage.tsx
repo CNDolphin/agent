@@ -32,7 +32,6 @@ const KIND_META: Record<ContentKind, { label: string; color: string }> = {
   skills: { label: '技能包', color: 'geekblue' },
   quiz: { label: '测评题库', color: 'purple' },
   rules: { label: '风险规则', color: 'volcano' },
-  scales: { label: '量表/练习', color: 'cyan' },
   app: { label: '客户端程序', color: 'gold' },
 }
 
@@ -261,7 +260,7 @@ export function ContentPage() {
       <PageHeader
         code="M-09"
         title="内容更新"
-        description="发布技能、题库、风险规则、量表与客户端程序版本，在线 Agent 会收到更新提醒并由用户手动更新。"
+        description="发布技能、题库、风险规则与客户端程序版本，在线 Agent 会收到更新提醒并由用户手动更新。"
         actions={
           <Space>
             <Button onClick={reload} loading={loading}>

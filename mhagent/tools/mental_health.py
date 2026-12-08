@@ -1,4 +1,4 @@
-"""练习脚本、CBT 模板与知识库的加载(数据文件由人审阅)。"""
+"""CBT 模板与知识库的加载(数据文件由人审阅)。"""
 
 from __future__ import annotations
 
@@ -6,18 +6,11 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from mhagent import content_paths
-
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
 def _path(filename: str) -> Path:
-    return content_paths.resolve("scales", filename, DATA_DIR / filename)
-
-
-@lru_cache(maxsize=1)
-def _practices() -> dict:
-    return json.loads(_path("practices.json").read_text(encoding="utf-8"))["practices"]
+    return DATA_DIR / filename
 
 
 @lru_cache(maxsize=1)
@@ -28,17 +21,6 @@ def _cbt() -> dict:
 @lru_cache(maxsize=1)
 def _knowledge() -> list[dict]:
     return json.loads(_path("knowledge.json").read_text(encoding="utf-8"))["articles"]
-
-
-def list_practices() -> list[str]:
-    return list(_practices().keys())
-
-
-def get_practice(practice_id: str) -> dict:
-    try:
-        return _practices()[practice_id]
-    except KeyError as exc:
-        raise KeyError(f"未知的练习: {practice_id}") from exc
 
 
 def list_cbt_templates() -> list[str]:

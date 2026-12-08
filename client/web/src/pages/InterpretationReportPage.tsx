@@ -9,9 +9,10 @@ import type { InterpretationReport } from '../types'
 import { REPORTS_UPDATED_EVENT } from './ReportsPage'
 
 export function InterpretationReportPage() {
-  const { profileId } = useParams<{ profileId: string }>()
+  const { profileId: routeProfileId } = useParams<{ profileId: string }>()
   const { status } = useStatus()
   const navigate = useNavigate()
+  const profileId = routeProfileId ?? status?.active_profile?.id
   const profile = status?.profiles.find((item) => item.id === profileId)
 
   const [report, setReport] = useState<InterpretationReport | null>(null)

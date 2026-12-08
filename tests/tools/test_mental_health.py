@@ -1,32 +1,14 @@
 import pytest
 
-from mhagent.tools.practices import (
+from mhagent.tools.mental_health import (
     get_cbt_template,
     get_cbt_template_detail,
-    get_practice,
     knowledge_topics,
     list_cbt_templates,
-    list_practices,
     pick_knowledge,
 )
 
-PRACTICES = ["breathing_478", "box_breathing", "body_scan", "grounding_54321"]
 TEMPLATES = ["thought_record", "distortion_check", "behavioral_activation", "problem_solving"]
-
-
-@pytest.mark.parametrize("practice_id", PRACTICES)
-def test_practice_structure(practice_id):
-    data = get_practice(practice_id)
-    assert data["steps"]
-    for step in data["steps"]:
-        assert step["instruction"]
-        assert isinstance(step["seconds"], int) and step["seconds"] > 0
-    assert data["duration_seconds"] > 0
-    assert data["stop_hint"]
-
-
-def test_all_practices_listed():
-    assert set(list_practices()) == set(PRACTICES)
 
 
 @pytest.mark.parametrize("template_id", TEMPLATES)
@@ -39,8 +21,6 @@ def test_cbt_templates(template_id):
 
 
 def test_unknown_ids():
-    with pytest.raises(KeyError):
-        get_practice("unknown")
     with pytest.raises(KeyError):
         get_cbt_template("unknown")
 
