@@ -27,6 +27,7 @@ interface UpdateResult {
   path: string
   restart_required: boolean
   manual: boolean
+  auto_launch?: boolean
 }
 
 const KIND_LABELS: Record<string, string> = {
@@ -95,7 +96,11 @@ export function SettingsPage() {
     try {
       const result = await api.post<UpdateResult>(`/updates/${item.id}/download`)
       setUpdates(await api.get<UpdateStatus>('/updates'))
-      if (result.manual) {
+      if (result.auto_launch) {
+        setNotice(
+          `客户端程序包 ${result.version} 已下载，安装程序已自动启动，按提示完成安装后重新打开应用。`,
+        )
+      } else if (result.manual) {
         setNotice(
           `客户端程序包 ${result.version} 已下载到 ${result.path},请退出应用后手动安装。`,
         )
@@ -268,7 +273,7 @@ export function SettingsPage() {
                     loading={updatingId === item.id}
                     onClick={() => void applyUpdate(item)}
                   >
-                    {item.kind === 'app' ? '下载程序包' : '立即更新'}
+                    {item.kind === 'app' ? '下载并安装' : '立即更新'}
                   </Button>
                 </Space>
               ))}
@@ -276,7 +281,7 @@ export function SettingsPage() {
           )}
 
           <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-            技能包更新后立即生效;题库与风险规则更新后需重启应用。客户端程序包只会下载到本机,不会自动替换正在运行的程序。
+            技能包更新后立即生效;题库与风险规则更新后需重启应用。客户端程序包下载并校验完成后会自动启动安装程序,按安装向导完成即可。
           </Typography.Paragraph>
         </Card>
       )}

@@ -204,6 +204,7 @@ export interface ContentItem {
   status: 'published' | 'offline'
   published_at: string | null
   created_at: string
+  download_url: string
 }
 
 export interface ContentListResponse {

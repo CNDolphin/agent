@@ -72,6 +72,7 @@ export interface MockState {
   reports: MockReport[]
   pending_reports: MockReport[]
   onboarding_status: 'draft' | 'completed'
+  report_upload_enabled: boolean
 }
 
 const NOW = '2026-11-09T06:00:00+00:00'
@@ -112,6 +113,7 @@ function createState(): MockState {
     reports: [],
     pending_reports: [],
     onboarding_status: 'completed',
+    report_upload_enabled: false,
   }
 }
 
@@ -287,6 +289,7 @@ export const handlers = [
       consent_version: state.logged_in ? state.consent_version : null,
       emergency_authorized: state.logged_in ? state.emergency_authorized : false,
       lan_enabled: state.device_mode === 'lan',
+      report_upload_enabled: state.report_upload_enabled,
     }),
   ),
 

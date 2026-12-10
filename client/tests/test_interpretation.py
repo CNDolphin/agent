@@ -88,19 +88,38 @@ def test_profile_isolation(tmp_path):
     manager.close()
 
 
-def test_lan_device_denied(tmp_path):
-    client, manager = build(tmp_path, lan=True)
-    manager.create_profile("孩子", "kid_01", "password-1")
-    token = client.post(
+def _lan_device_token(client) -> str:
+    return client.post(
         "/api/device/login", json={"username": "kid_01", "password": "password-1"}
     ).json()["device_token"]
+
+
+def test_lan_device_can_view_own_report(tmp_path):
+    client, manager = build(tmp_path, lan=True)
+    created = manager.create_profile("孩子", "kid_01", "password-1")
+    complete_onboarding(manager.runtime_for(created["id"]))
+    token = _lan_device_token(client)
+
+    response = client.get(
+        f"/api/profiles/{created['id']}/interpretation-report",
+        headers={"X-Device-Token": token},
+    )
+    assert response.status_code == 200
+    assert response.json()["available"] is True
+    manager.close()
+
+
+def test_lan_device_cannot_view_other_profile(tmp_path):
+    client, manager = build(tmp_path, lan=True)
+    manager.create_profile("孩子", "kid_01", "password-1")
+    token = _lan_device_token(client)
 
     response = client.get(
         "/api/profiles/main/interpretation-report",
         headers={"X-Device-Token": token},
     )
     assert response.status_code == 403
-    assert response.json()["code"] == "desktop_only"
+    assert response.json()["code"] == "forbidden"
     manager.close()
 
 

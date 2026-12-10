@@ -157,13 +157,40 @@ func TestContentPublishLatestDownload(t *testing.T) {
 	}
 
 	// 下载并校验内容与响应头。
-	resp = do(t, http.MethodGet, base+"/contents/"+itoa(int64(second["id"].(float64)))+"/download", nil, access, nil)
+	secondID := int64(second["id"].(float64))
+	resp = do(t, http.MethodGet, base+"/contents/"+itoa(secondID)+"/download", nil, access, nil)
 	resp.expect(t, http.StatusOK)
 	if resp.header.Get("X-Content-SHA256") != second["sha256"].(string) {
 		t.Fatalf("下载响应头 SHA256 不一致")
 	}
 	if !bytes.Equal(resp.body, skillsV2) {
 		t.Fatalf("下载内容与上传内容不一致")
+	}
+
+	// 管理端列表返回对外下载地址。
+	resp = do(t, http.MethodGet, base+"/admin/contents?page=1&page_size=10", nil, adminToken, nil)
+	resp.expect(t, http.StatusOK)
+	items, _ = resp.mapBody(t)["items"].([]any)
+	var downloadURL string
+	for _, raw := range items {
+		item := raw.(map[string]any)
+		if int64(item["id"].(float64)) == secondID {
+			downloadURL, _ = item["download_url"].(string)
+		}
+	}
+	if downloadURL == "" {
+		t.Fatalf("列表未返回 download_url")
+	}
+	wantSuffix := "/public/contents/" + itoa(secondID) + "/download"
+	if len(downloadURL) < len(wantSuffix) || downloadURL[len(downloadURL)-len(wantSuffix):] != wantSuffix {
+		t.Fatalf("download_url 后缀不正确: %s", downloadURL)
+	}
+
+	// 对外下载地址无需登录即可访问。
+	resp = do(t, http.MethodGet, base+wantSuffix, nil, "", nil)
+	resp.expect(t, http.StatusOK)
+	if !bytes.Equal(resp.body, skillsV2) {
+		t.Fatalf("公开下载内容与上传内容不一致")
 	}
 }
 
@@ -283,6 +310,10 @@ func TestContentOfflineAndNotify(t *testing.T) {
 
 	resp = do(t, http.MethodDelete, base+"/admin/contents/"+itoa(secondID), nil, adminToken, nil)
 	resp.expect(t, http.StatusNoContent)
+
+	// 已下线版本不能通过公开地址下载。
+	resp = do(t, http.MethodGet, base+"/public/contents/"+itoa(secondID)+"/download", nil, "", nil)
+	resp.expect(t, http.StatusNotFound)
 
 	resp = do(t, http.MethodGet, base+"/contents/latest?platform=macos&kinds=rules", nil, access, nil)
 	resp.expect(t, http.StatusOK)

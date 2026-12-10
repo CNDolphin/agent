@@ -373,6 +373,13 @@ class RuntimeManager:
     def lan_enabled(self) -> bool:
         return bool(self.config.get("client", {}).get("lan", {}).get("enabled", False))
 
+    @property
+    def report_upload_enabled(self) -> bool:
+        """聊天页是否展示「提交报告」入口,默认关闭。"""
+        return bool(
+            self.config.get("client", {}).get("report_upload", {}).get("enabled", False)
+        )
+
     def migrate_legacy(self, passphrase) -> dict:
         value = "" if passphrase is None else str(passphrase)
         if not value:
@@ -469,6 +476,7 @@ class RuntimeManager:
                     "consent_version": None,
                     "emergency_authorized": False,
                     "lan_enabled": self.lan_enabled,
+                    "report_upload_enabled": self.report_upload_enabled,
                 }
             main = self._open_runtime(MAIN_ID)
             active = self.runtime_for(self._active_id)
@@ -482,6 +490,7 @@ class RuntimeManager:
                 "consent_version": state["consent_version"],
                 "emergency_authorized": state["emergency_authorized"],
                 "lan_enabled": self.lan_enabled,
+                "report_upload_enabled": self.report_upload_enabled,
             }
 
     def send_code(self, phone) -> dict:

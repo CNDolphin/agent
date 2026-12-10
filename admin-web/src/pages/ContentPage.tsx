@@ -47,6 +47,22 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
+async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  const copied = document.execCommand('copy')
+  textarea.remove()
+  if (!copied) throw new Error('copy failed')
+}
+
 export function ContentPage() {
   const { message } = AntApp.useApp()
 
@@ -163,6 +179,19 @@ export function ContentPage() {
     }
   }
 
+  const handleCopyDownloadUrl = async (record: ContentItem) => {
+    if (!record.download_url) {
+      message.warning('该版本没有可用的下载地址')
+      return
+    }
+    try {
+      await copyText(record.download_url)
+      message.success('下载地址已复制')
+    } catch {
+      message.error('复制失败，请手动选择下载地址复制')
+    }
+  }
+
   const handleDownload = async (record: ContentItem) => {
     if (downloadingId !== null) return
     setDownloadingId(record.id)
@@ -219,7 +248,7 @@ export function ContentPage() {
     {
       title: '操作',
       key: 'actions',
-      width: 200,
+      width: 320,
       render: (_: unknown, record) => (
         <Space size={4} wrap>
           <Button
@@ -230,6 +259,14 @@ export function ContentPage() {
             onClick={() => void handleDownload(record)}
           >
             下载
+          </Button>
+          <Button
+            type="link"
+            size="small"
+            disabled={record.status !== 'published' || !record.download_url}
+            onClick={() => void handleCopyDownloadUrl(record)}
+          >
+            复制下载地址
           </Button>
           <Button
             type="link"
@@ -276,7 +313,7 @@ export function ContentPage() {
       <Alert
         type="info"
         showIcon
-        title="内容包需为 zip，根目录包含 manifest.json（kind、version、files[].path/sha256）；Windows 客户端程序上传 .exe（≤200MB），macOS 程序包仍为 zip。客户端仅提示更新，由用户手动确认下载。"
+        title="内容包需为 zip，根目录包含 manifest.json（kind、version、files[].path/sha256）；Windows 客户端程序上传 .exe（≤200MB），macOS 程序包仍为 zip。客户端仅提示更新，由用户手动确认下载。操作列的「复制下载地址」可获取无需登录的对外下载链接。"
       />
 
       <Space wrap>

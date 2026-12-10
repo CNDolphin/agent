@@ -364,6 +364,7 @@ def create_app(manager: RuntimeManager, local_token: str, dev_mode: bool = False
                 "profiles": [],
                 "consent_version": None,
                 "emergency_authorized": False,
+                "report_upload_enabled": manager.report_upload_enabled,
             }
         runtime = manager.runtime_for(profile_id)
         state = runtime.status()
@@ -376,6 +377,7 @@ def create_app(manager: RuntimeManager, local_token: str, dev_mode: bool = False
             "profiles": [],
             "consent_version": state["consent_version"],
             "emergency_authorized": state["emergency_authorized"],
+            "report_upload_enabled": manager.report_upload_enabled,
         }
 
     # ---- 局域网设备登录 ----
@@ -623,9 +625,12 @@ def create_app(manager: RuntimeManager, local_token: str, dev_mode: bool = False
         job: str = Query(""),
         refresh: bool = Query(False),
     ):
-        denied = desktop_only(request)
-        if denied is not None:
-            return denied
+        target = profile_id
+        if not _is_loopback(request):
+            # 局域网设备只能查看当前登录档案自己的解读报告。
+            if profile_id != request.state.profile_id:
+                return _json(403, "forbidden", "只能查看自己的解读报告")
+            target = request.state.profile_id
         options = {
             "age": age,
             "gender": gender,
@@ -634,7 +639,7 @@ def create_app(manager: RuntimeManager, local_token: str, dev_mode: bool = False
             "purpose": purpose,
             "job": job,
         }
-        return manager.runtime_for(profile_id).interpretation_report(
+        return manager.runtime_for(target).interpretation_report(
             options, refresh=refresh
         )
 

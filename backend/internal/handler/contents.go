@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -74,8 +75,27 @@ func AdminListContents(sc *svc.ServiceContext) http.HandlerFunc {
 			apierr.WriteError(w, lerr)
 			return
 		}
+		base := publicContentBase(sc, r)
+		for i := range res.Items {
+			res.Items[i].DownloadURL = fmt.Sprintf(
+				"%s/public/contents/%d/download", base, res.Items[i].ID)
+		}
 		apierr.WriteJSON(w, http.StatusOK, res)
 	}
+}
+
+func publicContentBase(sc *svc.ServiceContext, r *http.Request) string {
+	if base := strings.TrimSpace(sc.Config.Content.PublicBaseURL); base != "" {
+		return strings.TrimRight(base, "/")
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if proto := strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")); proto != "" {
+		scheme = proto
+	}
+	return scheme + "://" + r.Host + "/api"
 }
 
 // AdminNotifyContent POST /admin/contents/:id/notify
@@ -143,19 +163,41 @@ func ContentDownload(sc *svc.ServiceContext) http.HandlerFunc {
 			apierr.WriteError(w, lerr)
 			return
 		}
-		defer f.File.Close()
-		contentType := f.Item.ContentType
-		if contentType == "" {
-			contentType = "application/octet-stream"
-		}
-		w.Header().Set("Content-Type", contentType)
-		w.Header().Set("Content-Length", strconv.FormatInt(f.Item.SizeBytes, 10))
-		w.Header().Set("Content-Disposition",
-			"attachment; filename*=UTF-8''"+url.PathEscape(f.Item.Filename))
-		w.Header().Set("X-Content-SHA256", f.Item.SHA256)
-		w.Header().Set("X-Content-Version", f.Item.Version)
-		w.Header().Set("X-Content-Kind", f.Item.Kind)
-		w.WriteHeader(http.StatusOK)
-		_, _ = io.Copy(w, f.File)
+		writeContentFile(w, f)
 	}
+}
+
+// PublicContentDownload GET /public/contents/:id/download
+func PublicContentDownload(sc *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := parseContentID(r)
+		if err != nil {
+			apierr.WriteError(w, err)
+			return
+		}
+		f, lerr := logic.NewContentLogic(sc).DownloadPublicContent(r.Context(), id)
+		if lerr != nil {
+			apierr.WriteError(w, lerr)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		writeContentFile(w, f)
+	}
+}
+
+func writeContentFile(w http.ResponseWriter, f logic.ContentFile) {
+	defer f.File.Close()
+	contentType := f.Item.ContentType
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Length", strconv.FormatInt(f.Item.SizeBytes, 10))
+	w.Header().Set("Content-Disposition",
+		"attachment; filename*=UTF-8''"+url.PathEscape(f.Item.Filename))
+	w.Header().Set("X-Content-SHA256", f.Item.SHA256)
+	w.Header().Set("X-Content-Version", f.Item.Version)
+	w.Header().Set("X-Content-Kind", f.Item.Kind)
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, f.File)
 }

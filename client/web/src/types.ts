@@ -24,6 +24,7 @@ export interface Status {
   consent_version: string | null
   emergency_authorized: boolean
   lan_enabled: boolean
+  report_upload_enabled?: boolean
 }
 
 export interface ConsentInfo {

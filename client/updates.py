@@ -12,6 +12,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import uuid
@@ -29,9 +30,35 @@ AVAILABLE_KEY = "updates.available"
 
 CONTENT_KINDS = ("skills", "quiz", "rules")
 
+# 客户端程序包下载完成后延迟启动安装程序,先让本次请求正常返回。
+INSTALLER_DELAY_SECONDS = 2.0
+
 
 class UpdateError(RuntimeError):
     """更新检查或应用失败。"""
+
+
+def _installer_command(path: Path) -> list[str] | None:
+    """按平台与后缀返回安装程序启动命令,无法自动安装时返回 None。"""
+    suffix = path.suffix.lower()
+    if os.name == "nt":
+        if suffix == ".exe":
+            # Inno Setup 静默安装,并关闭/重启正在运行的程序。
+            return [
+                str(path),
+                "/SILENT",
+                "/CLOSEAPPLICATIONS",
+                "/RESTARTAPPLICATIONS",
+                "/SP-",
+            ]
+        if suffix == ".msi":
+            return ["msiexec", "/i", str(path), "/quiet", "/norestart"]
+        return None
+    if sys.platform == "darwin":
+        if suffix in {".pkg", ".dmg", ".app"}:
+            return ["open", str(path)]
+        return None
+    return None
 
 
 def _platform() -> str:
@@ -49,13 +76,15 @@ def _now() -> str:
 class UpdateService:
     """单设备的内容更新服务,按档案串行调用。"""
 
-    def __init__(self, gateway, store, data_dir: Path, *, lock=None, clock=None):
+    def __init__(self, gateway, store, data_dir: Path, *, lock=None, clock=None,
+                 installer_launcher=None):
         self.gateway = gateway
         self.store = store
         self.data_dir = Path(data_dir).expanduser()
         self.root = self.data_dir / "content"
         self._lock = lock or threading.RLock()
         self._clock = clock or _now
+        self._installer_launcher = installer_launcher or self._launch_installer
 
     # ---- 查询 ----
 
@@ -251,13 +280,38 @@ class UpdateService:
                        ensure_ascii=False),
             encoding="utf-8",
         )
+        launched = bool(self._installer_launcher(path))
         return {
             "kind": "app",
             "version": version,
             "path": str(path),
-            "restart_required": False,
-            "manual": True,
+            "restart_required": launched,
+            "manual": not launched,
+            "auto_launch": launched,
         }
+
+    def _launch_installer(self, path: Path) -> bool:
+        """下载完成后自动启动安装程序;不支持的包类型返回 False。"""
+        command = _installer_command(Path(path))
+        if not command:
+            return False
+        try:
+            timer = threading.Timer(
+                INSTALLER_DELAY_SECONDS, self._run_installer, args=(command,)
+            )
+            timer.daemon = True
+            timer.start()
+        except (OSError, RuntimeError):
+            return False
+        return True
+
+    @staticmethod
+    def _run_installer(command: list[str]) -> None:
+        try:
+            subprocess.Popen(command, close_fds=True)
+        except OSError:
+            # 启动失败时保留已下载的程序包,用户仍可手动安装。
+            pass
 
     @staticmethod
     def set_content_root(data_dir: Path) -> None:

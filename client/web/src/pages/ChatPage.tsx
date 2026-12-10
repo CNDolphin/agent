@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { ApiError, api, errorMessage } from '../api'
 import { CrisisCard } from '../components/CrisisCard'
+import { useStatus } from '../status'
 import { useSpeechRecognition, useSpeechSynthesis } from '../voice'
 import type {
   ChatReply,
@@ -68,6 +69,8 @@ function readBase64(file: File): Promise<string> {
 
 export function ChatPage() {
   const navigate = useNavigate()
+  const { status } = useStatus()
+  const showReportUpload = status?.report_upload_enabled === true
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([
     { id: nextMessageId(), role: 'assistant', text: INTRO },
@@ -384,23 +387,27 @@ export function ChatPage() {
             }
           }}
         />
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf,.docx,.txt"
-          style={{ display: 'none' }}
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            if (file) void submitReport(file)
-          }}
-        />
-        <Button
-          disabled={sending || uploading}
-          loading={uploading}
-          onClick={openReportDialog}
-        >
-          提交报告
-        </Button>
+        {showReportUpload && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".pdf,.docx,.txt"
+              style={{ display: 'none' }}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) void submitReport(file)
+              }}
+            />
+            <Button
+              disabled={sending || uploading}
+              loading={uploading}
+              onClick={openReportDialog}
+            >
+              提交报告
+            </Button>
+          </>
+        )}
         {speech.supported && (
           <Tooltip title="语音识别由浏览器提供,可能需要联网">
             <Button
@@ -416,32 +423,34 @@ export function ChatPage() {
           发送
         </Button>
       </Card>
-      <Modal
-        open={reportDialog}
-        title="提交检测报告"
-        okText="选择文件并提交"
-        cancelText="取消"
-        onCancel={() => setReportDialog(false)}
-        onOk={chooseReportFile}
-      >
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Typography.Text type="secondary">
-            选择报告在本次会话中的使用方式，确认后再选择文件。
-          </Typography.Text>
-          <Radio.Group
-            value={reportMode}
-            onChange={(event) => setReportMode(event.target.value)}
-          >
-            <Space direction="vertical">
-              <Radio value="revise">
-                修正解读报告（推荐）：8 项智能分作为基因分参与融合，40 项指标覆盖原测评，
-                后续对话以更新后的解读报告为准
-              </Radio>
-              <Radio value="archive">仅归档报告：不改动当前解读报告与对话记忆</Radio>
-            </Space>
-          </Radio.Group>
-        </Space>
-      </Modal>
+      {showReportUpload && (
+        <Modal
+          open={reportDialog}
+          title="提交检测报告"
+          okText="选择文件并提交"
+          cancelText="取消"
+          onCancel={() => setReportDialog(false)}
+          onOk={chooseReportFile}
+        >
+          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+            <Typography.Text type="secondary">
+              选择报告在本次会话中的使用方式，确认后再选择文件。
+            </Typography.Text>
+            <Radio.Group
+              value={reportMode}
+              onChange={(event) => setReportMode(event.target.value)}
+            >
+              <Space direction="vertical">
+                <Radio value="revise">
+                  修正解读报告（推荐）：8 项智能分作为基因分参与融合，40 项指标覆盖原测评，
+                  后续对话以更新后的解读报告为准
+                </Radio>
+                <Radio value="archive">仅归档报告：不改动当前解读报告与对话记忆</Radio>
+              </Space>
+            </Radio.Group>
+          </Space>
+        </Modal>
+      )}
     </div>
   )
 }

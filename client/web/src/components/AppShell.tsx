@@ -30,7 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
   const isDesktop = status?.device_mode === 'desktop'
-  const showReports = isDesktop && status?.active_profile?.role === 'main'
+  const hasProfile = Boolean(status?.active_profile)
+  const showReports = hasProfile
   const [unread, setUnread] = useState(0)
   const lastUnread = useRef(0)
   const [notificationApi, notificationHolder] = notification.useNotification()
@@ -74,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const currentItems: NonNullable<MenuProps['items']> = [
     { key: '/', label: '对话支持' },
-    ...(isDesktop ? [{ key: '/interpretation-report', label: '查看解读报告' }] : []),
+    ...(hasProfile ? [{ key: '/interpretation-report', label: '查看解读报告' }] : []),
     ...(showReports
       ? [
           {

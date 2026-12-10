@@ -15,6 +15,8 @@ session:
 
 client:
   dev_tools: true # 仅本地开发显示「获取开发验证码」与「模拟支付」
+  report_upload:
+    enabled: false # 关闭后聊天页隐藏「提交报告」；改为 true 并重启即可恢复
   window:
     width: 1100
     height: 760

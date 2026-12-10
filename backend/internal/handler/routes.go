@@ -20,6 +20,7 @@ func RegisterRoutes(server *rest.Server, sc *svc.ServiceContext) {
 	// 公开路由:健康检查、验证码、登录、刷新、支付回调、管理端登录。
 	public := []rest.Route{
 		{Method: http.MethodGet, Path: "/health", Handler: Health(sc)},
+		{Method: http.MethodGet, Path: "/public/contents/:id/download", Handler: PublicContentDownload(sc)},
 		{Method: http.MethodPost, Path: "/auth/sms/send", Handler: SendSMSCode(sc)},
 		{Method: http.MethodPost, Path: "/auth/register", Handler: Register(sc)},
 		{Method: http.MethodPost, Path: "/auth/login/password", Handler: LoginWithPassword(sc)},

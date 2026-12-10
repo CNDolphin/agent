@@ -77,6 +77,7 @@ type ContentItem struct {
 	Status      string  `json:"status"`
 	PublishedAt *string `json:"published_at"`
 	CreatedAt   string  `json:"created_at"`
+	DownloadURL string  `json:"download_url"`
 }
 
 // ContentListQuery 管理端列表查询条件。
@@ -388,13 +389,22 @@ func (l *ContentLogic) OfflineContent(ctx context.Context, id int64) error {
 	return nil
 }
 
-// DownloadContent 打开指定版本的文件供下载。
+// DownloadContent 打开指定版本的文件供已登录用户或管理员下载。
 func (l *ContentLogic) DownloadContent(ctx context.Context, id int64) (ContentFile, error) {
 	if _, ok := apierr.UserID(ctx); !ok {
 		if _, err := requireSuper(ctx); err != nil {
 			return ContentFile{}, err
 		}
 	}
+	return l.download(ctx, id)
+}
+
+// DownloadPublicContent 打开已发布版本的文件,供外部下载地址使用。
+func (l *ContentLogic) DownloadPublicContent(ctx context.Context, id int64) (ContentFile, error) {
+	return l.download(ctx, id)
+}
+
+func (l *ContentLogic) download(ctx context.Context, id int64) (ContentFile, error) {
 	item, err := l.contentItem(ctx, id)
 	if err != nil {
 		return ContentFile{}, err

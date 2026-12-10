@@ -47,12 +47,13 @@ class FakeGateway:
         return filename, content, digest, version
 
 
-def make_service(tmp_path, latest, packages):
+def make_service(tmp_path, latest, packages, installer_launcher=None):
     return UpdateService(
         FakeGateway(latest, packages),
         FakeStore(),
         tmp_path,
         clock=lambda: "2026-11-19T00:00:00Z",
+        installer_launcher=installer_launcher,
     )
 
 
@@ -124,22 +125,47 @@ def test_download_rejects_zip_slip(tmp_path, monkeypatch):
     assert not (tmp_path / "content" / "rules" / "1.0.0").exists()
 
 
-def test_app_package_only_saved(tmp_path, monkeypatch):
+def test_app_package_launches_installer(tmp_path, monkeypatch):
+    monkeypatch.setenv(content_paths.CONTENT_DIR_ENV, str(tmp_path / "content"))
+    content = build_zip("app", "0.2.0", {"app/main.py": b"print('hi')"})
+    digest = hashlib.sha256(content).hexdigest()
+    launched = []
+
+    def fake_launcher(path):
+        launched.append(path)
+        return True
+
+    service = make_service(
+        tmp_path,
+        [{"id": 40, "kind": "app", "version": "0.2.0"}],
+        {40: ("agent-0.2.0.exe", content, "0.2.0", digest)},
+        installer_launcher=fake_launcher,
+    )
+    service.check()
+    result = service.download(40)
+    assert result["auto_launch"] is True
+    assert result["manual"] is False
+    path = Path(result["path"])
+    assert path.is_file()
+    assert launched == [path]
+    assert path.parent == tmp_path / "updates" / "app" / "0.2.0"
+    assert service.status()["applied"]["app"] == "0.2.0"
+
+
+def test_app_package_without_installer_falls_back(tmp_path, monkeypatch):
     monkeypatch.setenv(content_paths.CONTENT_DIR_ENV, str(tmp_path / "content"))
     content = build_zip("app", "0.2.0", {"app/main.py": b"print('hi')"})
     digest = hashlib.sha256(content).hexdigest()
     service = make_service(
         tmp_path,
-        [{"id": 40, "kind": "app", "version": "0.2.0"}],
-        {40: ("agent-0.2.0.zip", content, "0.2.0", digest)},
+        [{"id": 41, "kind": "app", "version": "0.2.0"}],
+        {41: ("agent-0.2.0.zip", content, "0.2.0", digest)},
     )
     service.check()
-    result = service.download(40)
+    result = service.download(41)
+    assert result["auto_launch"] is False
     assert result["manual"] is True
-    path = Path(result["path"])
-    assert path.is_file()
-    assert path.parent == tmp_path / "updates" / "app" / "0.2.0"
-    assert service.status()["applied"]["app"] == "0.2.0"
+    assert Path(result["path"]).is_file()
 
 
 def test_resolve_falls_back_without_content(tmp_path, monkeypatch):

@@ -125,7 +125,7 @@ export default function App() {
         <Route
           path="/interpretation-report"
           element={
-            <Protected desktopOnly>
+            <Protected>
               <InterpretationReportPage />
             </Protected>
           }
@@ -133,7 +133,7 @@ export default function App() {
         <Route
           path="/reports"
           element={
-            <Protected desktopOnly>
+            <Protected>
               <ReportsPage />
             </Protected>
           }

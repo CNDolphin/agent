@@ -301,20 +301,23 @@ it('打开报告文件后自动标记为已读', async () => {
   expect(screen.getByText('已读')).toBeInTheDocument()
 })
 
-it('局域网设备不展示我的报告入口', async () => {
+it('局域网设备展示我的报告与解读报告入口', async () => {
   setMockState({
     device_mode: 'lan',
     logged_in: true,
     consent_version: 'v1',
-    phone_mask: '138****8000',
-    profiles: [{ ...MAIN_PROFILE }],
-    active_profile_id: 'main',
+    phone_mask: null,
+    profiles: [
+      { ...MAIN_PROFILE },
+      makeProfile({ id: 'sub-1', role: 'sub', nickname: '小明', username: 'xiaoming' }),
+    ],
+    active_profile_id: 'sub-1',
     reports: [makeReport({})],
   })
   renderApp('/reports')
 
-  expect(await screen.findByRole('heading', { name: '对话支持' })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: '我的报告' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '我的报告' })).toBeInTheDocument()
+  expect(screen.getByText('查看解读报告')).toBeInTheDocument()
 })
 
 /** 浏览器原生语音识别的测试替身:start 时立即回传一段临时转写或指定错误。 */

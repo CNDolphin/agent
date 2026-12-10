@@ -13,7 +13,13 @@ export function InterpretationReportPage() {
   const { status } = useStatus()
   const navigate = useNavigate()
   const profileId = routeProfileId ?? status?.active_profile?.id
-  const profile = status?.profiles.find((item) => item.id === profileId)
+  // 局域网设备只下发 active_profile,桌面端才下发完整 profiles 列表。
+  const profile =
+    status?.profiles.find((item) => item.id === profileId) ??
+    (status?.active_profile && status.active_profile.id === profileId
+      ? status.active_profile
+      : undefined)
+  const desktop = status?.device_mode === 'desktop'
 
   const [report, setReport] = useState<InterpretationReport | null>(null)
   const [loading, setLoading] = useState(false)
@@ -85,7 +91,11 @@ export function InterpretationReportPage() {
           </Typography.Text>
         </Space>
         <Space className="mi-report-no-print">
-          <Button onClick={() => navigate('/profiles')}>返回用户管理</Button>
+          {desktop ? (
+            <Button onClick={() => navigate('/profiles')}>返回用户管理</Button>
+          ) : (
+            <Button onClick={() => navigate('/')}>返回对话</Button>
+          )}
           <Button type="primary" loading={loading} onClick={() => void load(true)}>
             生成报告
           </Button>

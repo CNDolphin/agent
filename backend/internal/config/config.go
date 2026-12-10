@@ -116,9 +116,10 @@ type ReportsConf struct {
 
 // ContentConf 在线更新内容包存储配置。
 type ContentConf struct {
-	Dir          string `json:",default=./data/content"`
-	MaxSizeMB    int64  `json:",default=50"`
-	AppMaxSizeMB int64  `json:",default=200"`
+	Dir           string `json:",default=./data/content"`
+	MaxSizeMB     int64  `json:",default=50"`
+	AppMaxSizeMB  int64  `json:",default=200"`
+	PublicBaseURL string `json:",optional"`
 }
 
 // Config 服务总配置。
